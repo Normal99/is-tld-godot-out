@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>is tld godot out?</title>
+<meta name="description" content="is tld godot out?">
+<style>
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; text-align: center; }
+h1 { margin: 0; font-size: 28vw; line-height: 1; }
+p { margin: 10px 20px; }
+</style>
+</head>
+<body>
+<h1 id="answer">NO</h1>
+<p id="info"></p>
+<script>
+// Set to "YES" or "NO" to decide by hand.
+const byHand = "";
+
+// Steam's branches on 25 December 2026. A new one without a password means it's out.
+const old = ["public", "beta", "20191227winter_development_build", "32bit", "old_multiplayer_test", "v20190329", "v20190925", "v20230411c", "vrtest"];
+const since = Date.UTC(2026, 11, 20) / 1000;
+
+function findGodot(branches) {
+  for (const name in branches) {
+    const b = branches[name], text = name + " " + (b.description || "");
+    if (b.pwdrequired == 1) continue;
+    if (/godot/i.test(text)) return name;
+    // an old build that gets its own branch doesn't count
+    if (!old.includes(name) && !/unity|\bold\b/i.test(text) && (b.timebuildupdated || b.timeupdated) >= since) return name;
+  }
+}
+
+function show(word, info) {
+  answer.textContent = byHand || word;
+  document.getElementById("info").textContent = byHand ? "" : info;
+}
+
+async function check() {
+  try {
+    const r = await fetch("https://api.steamcmd.net/v1/info/1017180");
+    const name = findGodot((await r.json()).data["1017180"].depots.branches);
+    if (name) show("YES", "it's in the betas on steam: " + name);
+    else show("NO", "checked steam at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  } catch (e) {
+    if (answer.textContent != "YES") show("NO", "probably. steam isn't answering");
+  }
+}
+check();
+setInterval(check, 10 * 60 * 1000);
+</script>
+</body>
+</html>
